@@ -52,13 +52,26 @@ function makeStubCommandRouter(result?: Partial<ExecutionResult>): import('../..
 // ============================================================
 
 describe('WhatsAppChannel', () => {
-  test('初始狀態為 disconnected', () => {
+  const channels: WhatsAppChannel[] = [];
+
+  const makeChannel = (): WhatsAppChannel => {
     const channel = new WhatsAppChannel();
+    channels.push(channel);
+    return channel;
+  };
+
+  afterEach(() => {
+    for (const channel of channels.splice(0)) {
+      channel.dispose();
+    }
+  });
+  test('初始狀態為 disconnected', () => {
+    const channel = makeChannel();
     expect(channel.getConnectionStatus()).toBe('disconnected');
   });
 
   test('initialize() 後狀態變為 qr_pending，並觸發 onQRCodeReady 回呼', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     const qrCodes: string[] = [];
     channel.onQRCodeReady((qr) => qrCodes.push(qr));
 
@@ -70,7 +83,7 @@ describe('WhatsAppChannel', () => {
   });
 
   test('getQRCode() 回傳 QR 碼字串', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     await channel.initialize();
     const qr = await channel.getQRCode();
     expect(typeof qr).toBe('string');
@@ -78,7 +91,7 @@ describe('WhatsAppChannel', () => {
   });
 
   test('_simulateConnected() 後狀態變為 connected，觸發 onConnected 回呼', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     await channel.initialize();
 
     let connected = false;
@@ -90,7 +103,7 @@ describe('WhatsAppChannel', () => {
   });
 
   test('_simulateDisconnected() 後狀態變為 disconnected，觸發 onDisconnected 回呼', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     await channel.initialize();
     channel._simulateConnected();
 
@@ -103,7 +116,7 @@ describe('WhatsAppChannel', () => {
   });
 
   test('onMessageReceived 回呼在收到訊息時被觸發', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     await channel.initialize();
     channel._simulateConnected();
 
@@ -124,7 +137,7 @@ describe('WhatsAppChannel', () => {
   });
 
   test('sendMessage 在未連線時將訊息加入待重送佇列', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     // 不呼叫 _simulateConnected，保持 disconnected/qr_pending 狀態
     await channel.initialize(); // status = qr_pending
 
@@ -137,7 +150,7 @@ describe('WhatsAppChannel', () => {
   });
 
   test('sendMessage 在連線後不加入待重送佇列', async () => {
-    const channel = new WhatsAppChannel();
+    const channel = makeChannel();
     await channel.initialize();
     channel._simulateConnected();
 
@@ -149,12 +162,12 @@ describe('WhatsAppChannel', () => {
 
   describe('指數退避重連策略', () => {
     test('getNextReconnectIntervalMs 初始值為 1000ms', () => {
-      const channel = new WhatsAppChannel();
+      const channel = makeChannel();
       expect(channel.getNextReconnectIntervalMs()).toBe(1000);
     });
 
     test('每次重連後間隔翻倍，最大不超過 5 分鐘', async () => {
-      const channel = new WhatsAppChannel();
+      const channel = makeChannel();
       await channel.initialize();
       channel._simulateConnected();
 
@@ -180,7 +193,7 @@ describe('WhatsAppChannel', () => {
     });
 
     test('reconnect() 可手動觸發重連', async () => {
-      const channel = new WhatsAppChannel();
+      const channel = makeChannel();
       const qrCodes: string[] = [];
       channel.onQRCodeReady((qr) => qrCodes.push(qr));
 
@@ -381,6 +394,7 @@ describe('WhatsAppMessageHandler', () => {
   });
 
   afterEach(() => {
+    channel.dispose();
     try { fs.unlinkSync(whitelistFile); } catch { /* ignore */ }
     try { fs.unlinkSync(logFile); } catch { /* ignore */ }
     try { fs.rmdirSync(path.dirname(whitelistFile)); } catch { /* ignore */ }

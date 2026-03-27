@@ -124,6 +124,7 @@ describe('Feature: local-device-manager, Property 13: WhatsApp 白名單外的�
           expect(logs.every((l) => l.action === 'blocked')).toBe(true);
 
           // Cleanup
+          channel.dispose();
           try { fs.unlinkSync(whitelistFile); } catch { /* ignore */ }
           try { fs.unlinkSync(logFile); } catch { /* ignore */ }
           try { fs.rmdirSync(path.dirname(whitelistFile)); } catch { /* ignore */ }
@@ -182,6 +183,7 @@ describe('Feature: local-device-manager, Property 13: WhatsApp 白名單外的�
         expect(logs.some((l) => l.action === 'allowed')).toBe(true);
 
         // Cleanup
+        channel.dispose();
         try { fs.unlinkSync(whitelistFile); } catch { /* ignore */ }
         try { fs.unlinkSync(logFile); } catch { /* ignore */ }
         try { fs.rmdirSync(path.dirname(whitelistFile)); } catch { /* ignore */ }

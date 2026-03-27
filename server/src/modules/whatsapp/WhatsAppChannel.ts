@@ -122,6 +122,16 @@ export class WhatsAppChannel {
     return [...this.pendingMessages];
   }
 
+  /**
+   * Releases internal timers so tests and process shutdown can complete cleanly.
+   */
+  dispose(): void {
+    this._clearQRTimeout();
+    this._clearReconnectTimer();
+    this.currentQRCode = null;
+    this.status = 'disconnected';
+  }
+
   // --------------- Internal Helpers ---------------
 
   /** 模擬連線成功（供測試使用） */

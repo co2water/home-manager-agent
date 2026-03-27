@@ -48,8 +48,9 @@ export class Connector {
    * Times out after `connectionTimeoutMs` (default 10 seconds).
    */
   async connect(device: DiscoveredDevice, credentials?: Credentials): Promise<ConnectionResult> {
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     const timeoutPromise = new Promise<ConnectionResult>((resolve) => {
-      setTimeout(() => {
+      timeoutHandle = setTimeout(() => {
         resolve({
           success: false,
           error: {
@@ -63,7 +64,11 @@ export class Connector {
 
     const connectPromise = this._doConnect(device, credentials);
 
-    const result = await Promise.race([connectPromise, timeoutPromise]);
+    const result = await Promise.race([connectPromise, timeoutPromise]).finally(() => {
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
+    });
 
     if (result.success && result.profile) {
       this.activeConnections.set(device.id, result.profile);

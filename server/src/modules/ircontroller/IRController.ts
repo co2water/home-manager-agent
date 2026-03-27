@@ -64,8 +64,9 @@ export class IRController {
       };
     }
 
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     const timeoutPromise = new Promise<IRCommandResult>((resolve) => {
-      setTimeout(() => {
+      timeoutHandle = setTimeout(() => {
         // Mark bridge as offline after a timeout
         this.offlineBridges.add(bridgeId);
         resolve({
@@ -78,7 +79,11 @@ export class IRController {
 
     const sendPromise = this._doSendCommand(bridgeId, deviceId, command);
 
-    return Promise.race([sendPromise, timeoutPromise]);
+    return Promise.race([sendPromise, timeoutPromise]).finally(() => {
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
+    });
   }
 
   /**

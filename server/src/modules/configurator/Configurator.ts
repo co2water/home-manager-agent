@@ -60,15 +60,20 @@ export class Configurator {
    * (re-reads and compares). If verification fails or times out, returns failure.
    */
   async writeConfig(deviceId: string, config: DeviceConfig): Promise<WriteResult> {
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     const timeoutPromise = new Promise<WriteResult>((resolve) => {
-      setTimeout(() => {
+      timeoutHandle = setTimeout(() => {
         resolve({ success: false, error: `Write to device "${deviceId}" timed out after ${this.writeTimeoutMs / 1000} seconds.` });
       }, this.writeTimeoutMs);
     });
 
     const writePromise = this._doWriteAndVerify(deviceId, config);
 
-    return Promise.race([writePromise, timeoutPromise]);
+    return Promise.race([writePromise, timeoutPromise]).finally(() => {
+      if (timeoutHandle !== null) {
+        clearTimeout(timeoutHandle);
+      }
+    });
   }
 
   /**
